@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Invoice Generator — Buat Invoice Profesional</title>
+    <meta
+      name="description"
+      content="Buat invoice profesional yang bisa dicetak langsung dari browser."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --bg: #fafaf8;
+        --card: #ffffff;
+        --ink: #1a1a1a;
+        --ink-light: #6b6b6b;
+        --line: #e5e5e0;
+        --accent: #2d5a27;
+        --accent-light: #eaf2e9;
+        --red: #c0392b;
+        --warm: #f5f0eb;
+        --font-serif: "Crimson Pro", serif;
+        --font-mono: "IBM Plex Mono", monospace;
+        --space-xs: clamp(4px, 1vw, 8px);
+        --space-sm: clamp(8px, 2vw, 16px);
+        --space-md: clamp(16px, 3vw, 24px);
+        --space-lg: clamp(24px, 4vw, 40px);
+        --space-xl: clamp(32px, 5vw, 60px);
+        --radius: 8px;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: var(--font-serif);
+        background: var(--bg);
+        color: var(--ink);
+        min-height: 100vh;
+        line-height: 1.6;
+        font-size: clamp(14px, 1.6vw, 16px);
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 clamp(16px, 5vw, 60px);
+      }
+
+      /* Header */
+      header {
+        padding: var(--space-lg) 0 var(--space-md);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-sm);
+        margin-bottom: var(--space-md);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        margin-bottom: 4px;
+      }
+      h1 {
+        font-size: clamp(24px, 4vw, 40px);
+        font-weight: 700;
+        letter-spacing: -0.5px;
+      }
+      h1 span {
+        color: var(--accent);
+      }
+      .subtitle {
+        color: var(--ink-light);
+        font-size: clamp(13px, 1.4vw, 15px);
+        font-weight: 300;
+      }
+      .header-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        padding: 12px 20px;
+        border-radius: var(--radius);
+        font-family: var(--font-serif);
+        font-size: clamp(13px, 1.4vw, 14px);
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 48px;
+        transition: all 0.2s;
+        border: 1px solid var(--line);
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .btn-primary:hover {
+        background: #234a1f;
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--ink);
+      }
+      .btn-ghost:hover {
+        background: var(--warm);
+      }
+
+      /* Invoice Preview */
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: var(--space-lg);
+        margin-bottom: var(--space-xl);
+      }
+      @media (min-width: 1024px) {
+        .layout {
+          grid-template-columns: 1fr 380px;
+        }
+      }
+
+      .invoice {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: clamp(20px, 4vw, 48px);
+        position: relative;
+      }
+      .invoice::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 6px;
+        background: var(--accent);
+        border-radius: 12px 12px 0 0;
+      }
+
+      /* Invoice Header */
+      .inv-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-md);
+        margin-bottom: var(--space-lg);
+        padding-bottom: var(--space-md);
+        border-bottom: 2px solid var(--ink);
+      }
+      .inv-title {
+        font-size: clamp(28px, 5vw, 48px);
+        font-weight: 700;
+        letter-spacing: -1px;
+        color: var(--ink);
+        text-transform: uppercase;
+      }
+      .inv-number {
+        font-family: var(--font-mono);
+        font-size: clamp(12px, 1.3vw, 14px);
+        color: var(--ink-light);
+        text-align: right;
+      }
+      .inv-number strong {
+        display: block;
+        font-size: clamp(16px, 2vw, 20px);
+        color: var(--ink);
+      }
+
+      /* From/To */
+      .inv-parties {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-md);
+        margin-bottom: var(--space-lg);
+      }
+      @media (max-width: 480px) {
+        .inv-parties {
+          grid-template-columns: 1fr;
+        }
+      }
+      .inv-party-label {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+      .inv-party {
+        font-size: clamp(13px, 1.4vw, 15px);
+        line-height: 1.8;
+      }
+      .inv-party strong {
+        font-size: clamp(15px, 1.6vw, 18px);
+        display: block;
+      }
+
+      /* Items Table */
+      .items-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: var(--space-md);
+        font-family: var(--font-mono);
+        font-size: clamp(12px, 1.3vw, 13px);
+      }
+      .items-table thead {
+        background: var(--ink);
+        color: #fff;
+      }
+      .items-table th {
+        padding: 10px 14px;
+        text-align: left;
+        font-weight: 500;
+        font-size: clamp(10px, 1.1vw, 11px);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .items-table th:nth-child(3),
+      .items-table th:nth-child(4),
+      .items-table th:nth-child(5) {
+        text-align: right;
+      }
+      .items-table td {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      .items-table td:nth-child(3),
+      .items-table td:nth-child(4),
+      .items-table td:nth-child(5) {
+        text-align: right;
+        white-space: nowrap;
+      }
+      .items-table .item-desc {
+        color: var(--ink-light);
+        font-size: 11px;
+        margin-top: 2px;
+        font-family: var(--font-serif);
+      }
+      .table-wrap {
+        overflow-x: auto;
+        margin-bottom: var(--space-md);
+      }
+
+      /* Totals */
+      .inv-totals {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: var(--space-lg);
+      }
+      .totals-box {
+        width: clamp(200px, 50%, 300px);
+      }
+      .total-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        font-family: var(--font-mono);
+        font-size: clamp(12px, 1.3vw, 13px);
+        color: var(--ink-light);
+      }
+      .total-row.grand {
+        border-top: 2px solid var(--ink);
+        padding-top: 10px;
+        margin-top: 6px;
+        font-size: clamp(16px, 2vw, 20px);
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      /* Notes */
+      .inv-notes {
+        border-top: 1px solid var(--line);
+        padding-top: var(--space-md);
+        font-size: clamp(12px, 1.3vw, 13px);
+        color: var(--ink-light);
+        font-style: italic;
+      }
+
+      /* === SIDEBAR === */
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-sm);
+      }
+      .sidebar-card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: var(--space-md);
+      }
+      .sidebar-card h3 {
+        font-size: clamp(14px, 1.5vw, 16px);
+        font-weight: 600;
+        margin-bottom: var(--space-sm);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--accent);
+      }
+      .field {
+        margin-bottom: var(--space-sm);
+      }
+      .field label {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--ink-light);
+        margin-bottom: 4px;
+      }
+      .field input,
+      .field textarea,
+      .field select {
+        width: 100%;
+        padding: 10px 12px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        font-family: var(--font-serif);
+        font-size: 14px;
+        color: var(--ink);
+        outline: none;
+        min-height: 44px;
+      }
+      .field input:focus,
+      .field textarea:focus {
+        border-color: var(--accent);
+      }
+      .field textarea {
+        min-height: 70px;
+        resize: vertical;
+      }
+      .field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      @media (max-width: 480px) {
+        .field-row {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Item Editor */
+      .item-editor {
+        margin-bottom: var(--space-sm);
+        padding: 12px;
+        background: var(--bg);
+        border-radius: var(--radius);
+        border: 1px solid var(--line);
+      }
+      .item-editor .field {
+        margin-bottom: 8px;
+      }
+      .item-row {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 8px;
+      }
+      .item-actions {
+        display: flex;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .btn-xs {
+        padding: 6px 12px;
+        font-size: 12px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: transparent;
+        cursor: pointer;
+        font-family: var(--font-mono);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 36px;
+        color: var(--ink-light);
+        transition: all 0.2s;
+      }
+      .btn-xs:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .btn-xs.danger {
+        color: var(--red);
+      }
+      .btn-xs.danger:hover {
+        border-color: var(--red);
+      }
+      .btn-add-item {
+        width: 100%;
+        padding: 10px;
+        background: var(--accent-light);
+        color: var(--accent);
+        border: 1px dashed var(--accent);
+        border-radius: var(--radius);
+        font-family: var(--font-serif);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: background 0.2s;
+      }
+      .btn-add-item:hover {
+        background: #d5e8d3;
+      }
+
+      footer {
+        padding: var(--space-lg) 0;
+        border-top: 1px solid var(--line);
+        text-align: center;
+        font-size: 12px;
+        color: var(--ink-light);
+      }
+
+      /* Print */
+      @media print {
+        body {
+          background: #fff;
+        }
+        header,
+        .sidebar,
+        .header-actions,
+        footer,
+        .btn,
+        .no-print {
+          display: none !important;
+        }
+        .layout {
+          grid-template-columns: 1fr !important;
+        }
+        .invoice {
+          border: none;
+          padding: 0;
+          box-shadow: none;
+        }
+        .invoice::before {
+          display: none;
+        }
+        .items-table thead {
+          background: #333 !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <div class="badge">
+            <i data-lucide="file-text" style="width: 12px; height: 12px"></i>
+            PROJECT #20 — FINANCE
+          </div>
+          <h1>Invoice <span>Generator</span></h1>
+          <p class="subtitle">Buat invoice profesional, cetak langsung</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-ghost" onclick="resetInvoice()">
+            <i data-lucide="rotate-ccw" style="width: 16px; height: 16px"></i>
+            Reset
+          </button>
+          <button class="btn btn-primary" onclick="window.print()">
+            <i data-lucide="printer" style="width: 16px; height: 16px"></i>
+            Cetak
+          </button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <!-- INVOICE PREVIEW -->
+        <div class="invoice" id="invoicePreview">
+          <div class="inv-header">
+            <div class="inv-title">INVOICE</div>
+            <div class="inv-number">
+              No. Invoice<br /><strong id="prevInvNum">INV-001</strong
+              ><br /><span id="prevInvDate"></span>
+            </div>
+          </div>
+          <div class="inv-parties">
+            <div>
+              <div class="inv-party-label">Dari</div>
+              <div class="inv-party" id="prevFrom">
+                <strong>Nama Bisnis Anda</strong><br />Alamat Anda<br />Email /
+                Telepon
+              </div>
+            </div>
+            <div>
+              <div class="inv-party-label">Kepada</div>
+              <div class="inv-party" id="prevTo">
+                <strong>Nama Klien</strong><br />Alamat Klien<br />Email /
+                Telepon
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Item</th>
+                  <th>Qty</th>
+                  <th>Harga</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody id="prevItems">
+                <tr>
+                  <td
+                    colspan="5"
+                    style="
+                      text-align: center;
+                      color: var(--ink-light);
+                      padding: 20px;
+                    "
+                  >
+                    Belum ada item
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="inv-totals">
+            <div class="totals-box">
+              <div class="total-row">
+                <span>Subtotal</span><span id="prevSubtotal">Rp 0</span>
+              </div>
+              <div class="total-row">
+                <span>Pajak (<span id="prevTaxPct">0</span>%)</span
+                ><span id="prevTax">Rp 0</span>
+              </div>
+              <div class="total-row">
+                <span>Diskon</span><span id="prevDiscount">Rp 0</span>
+              </div>
+              <div class="total-row grand">
+                <span>TOTAL</span><span id="prevTotal">Rp 0</span>
+              </div>
+            </div>
+          </div>
+          <div class="inv-notes" id="prevNotes">
+            Terima kasih atas kepercayaan Anda.
+          </div>
+        </div>
+
+        <!-- SIDEBAR EDITOR -->
+        <div class="sidebar no-print">
+          <div class="sidebar-card">
+            <h3>
+              <i data-lucide="hash" style="width: 16px; height: 16px"></i>
+              Detail Invoice
+            </h3>
+            <div class="field-row">
+              <div class="field">
+                <label>No. Invoice</label
+                ><input
+                  type="text"
+                  id="invNum"
+                  value="INV-001"
+                  oninput="updatePreview()"
+                />
+              </div>
+              <div class="field">
+                <label>Tanggal</label
+                ><input type="date" id="invDate" oninput="updatePreview()" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Jatuh Tempo</label
+              ><input type="date" id="invDue" oninput="updatePreview()" />
+            </div>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>
+              <i data-lucide="building-2" style="width: 16px; height: 16px"></i>
+              Dari (Pengirim)
+            </h3>
+            <div class="field">
+              <label>Nama Bisnis</label
+              ><input
+                type="text"
+                id="fromName"
+                placeholder="PT Contoh"
+                oninput="updatePreview()"
+              />
+            </div>
+            <div class="field">
+              <label>Alamat</label
+              ><textarea
+                id="fromAddr"
+                placeholder="Jl. Contoh No. 1, Jakarta"
+                oninput="updatePreview()"
+              ></textarea>
+            </div>
+            <div class="field">
+              <label>Email / Telepon</label
+              ><input
+                type="text"
+                id="fromContact"
+                placeholder="email@contoh.com"
+                oninput="updatePreview()"
+              />
+            </div>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>
+              <i data-lucide="user" style="width: 16px; height: 16px"></i>
+              Kepada (Klien)
+            </h3>
+            <div class="field">
+              <label>Nama Klien</label
+              ><input
+                type="text"
+                id="toName"
+                placeholder="CV Klien"
+                oninput="updatePreview()"
+              />
+            </div>
+            <div class="field">
+              <label>Alamat</label
+              ><textarea
+                id="toAddr"
+                placeholder="Jl. Klien No. 2"
+                oninput="updatePreview()"
+              ></textarea>
+            </div>
+            <div class="field">
+              <label>Email / Telepon</label
+              ><input
+                type="text"
+                id="toContact"
+                placeholder="klien@email.com"
+                oninput="updatePreview()"
+              />
+            </div>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>
+              <i data-lucide="package" style="width: 16px; height: 16px"></i>
+              Item
+            </h3>
+            <div id="itemsEditor"></div>
+            <button class="btn-add-item" onclick="addItem()">
+              <i data-lucide="plus" style="width: 14px; height: 14px"></i>
+              Tambah Item
+            </button>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>
+              <i data-lucide="calculator" style="width: 16px; height: 16px"></i>
+              Pajak & Diskon
+            </h3>
+            <div class="field-row">
+              <div class="field">
+                <label>Pajak (%)</label
+                ><input
+                  type="number"
+                  id="taxRate"
+                  value="0"
+                  min="0"
+                  max="100"
+                  oninput="updatePreview()"
+                />
+              </div>
+              <div class="field">
+                <label>Diskon (Rp)</label
+                ><input
+                  type="text"
+                  id="discountAmt"
+                  value="0"
+                  inputmode="numeric"
+                  oninput="updatePreview()"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>
+              <i
+                data-lucide="message-square"
+                style="width: 16px; height: 16px"
+              ></i>
+              Catatan
+            </h3>
+            <div class="field">
+              <textarea
+                id="invNotes"
+                placeholder="Catatan tambahan..."
+                oninput="updatePreview()"
+              >
+Terima kasih atas kepercayaan Anda.</textarea
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer>
+        &copy; 2026 Invoice Generator &mdash; Buat invoice profesional dengan
+        mudah.
+      </footer>
+    </div>
+
+    <script>
+      lucide.createIcons();
+      document.getElementById("invDate").value = new Date()
+        .toISOString()
+        .split("T")[0];
+      const dueDate = new Date();
+      dueDate.setDate(dueDate.getDate() + 30);
+      document.getElementById("invDue").value = dueDate
+        .toISOString()
+        .split("T")[0];
+
+      let items = [];
+      function fmtN(n) {
+        return Math.round(n).toLocaleString("id-ID");
+      }
+      function parseN(s) {
+        return parseInt(String(s).replace(/\./g, ""), 10) || 0;
+      }
+
+      function addItem() {
+        items.push({ name: "", desc: "", qty: 1, price: 0 });
+        renderItems();
+        updatePreview();
+      }
+      function removeItem(i) {
+        items.splice(i, 1);
+        renderItems();
+        updatePreview();
+      }
+
+      function renderItems() {
+        const el = document.getElementById("itemsEditor");
+        el.innerHTML = items
+          .map(
+            (it, i) => `
+    <div class="item-editor">
+      <div class="field"><label>Nama Item</label><input type="text" value="${it.name}" onchange="items[${i}].name=this.value;updatePreview()"></div>
+      <div class="field"><label>Deskripsi</label><input type="text" value="${it.desc}" placeholder="Opsional" onchange="items[${i}].desc=this.value;updatePreview()"></div>
+      <div class="item-row">
+        <div class="field"><label>Harga (Rp)</label><input type="text" value="${it.price || ""}" inputmode="numeric" onchange="items[${i}].price=parseN(this.value);updatePreview()"></div>
+        <div class="field"><label>Qty</label><input type="number" value="${it.qty}" min="1" onchange="items[${i}].qty=parseInt(this.value)||1;updatePreview()"></div>
+        <div style="display:flex;align-items:flex-end;padding-bottom:2px"><button class="btn-xs danger" onclick="removeItem(${i})"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></div>
+      </div>
+    </div>
+  `,
+          )
+          .join("");
+        lucide.createIcons();
+      }
+
+      function updatePreview() {
+        document.getElementById("prevInvNum").textContent =
+          document.getElementById("invNum").value || "INV-001";
+        const d = document.getElementById("invDate").value;
+        const due = document.getElementById("invDue").value;
+        let dateStr = "";
+        if (d)
+          dateStr += new Date(d).toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          });
+        if (due)
+          dateStr +=
+            "<br>Jatuh tempo: " +
+            new Date(due).toLocaleDateString("id-ID", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            });
+        document.getElementById("prevInvDate").innerHTML = dateStr;
+
+        const fn = document.getElementById("fromName").value;
+        const fa = document.getElementById("fromAddr").value;
+        const fc = document.getElementById("fromContact").value;
+        document.getElementById("prevFrom").innerHTML =
+          `<strong>${fn || "Nama Bisnis Anda"}</strong>${fa ? "<br>" + fa.replace(/\n/g, "<br>") : ""}${fc ? "<br>" + fc : ""}`;
+
+        const tn = document.getElementById("toName").value;
+        const ta = document.getElementById("toAddr").value;
+        const tc = document.getElementById("toContact").value;
+        document.getElementById("prevTo").innerHTML =
+          `<strong>${tn || "Nama Klien"}</strong>${ta ? "<br>" + ta.replace(/\n/g, "<br>") : ""}${tc ? "<br>" + tc : ""}`;
+
+        // Items
+        const tbody = document.getElementById("prevItems");
+        if (items.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="5" style="text-align:center;color:var(--ink-light);padding:20px">Belum ada item</td></tr>';
+        } else {
+          tbody.innerHTML = items
+            .map((it, i) => {
+              const total = it.price * it.qty;
+              return `<tr><td>${i + 1}</td><td>${it.name || "-"}${it.desc ? '<div class="item-desc">' + it.desc + "</div>" : ""}</td><td>${it.qty}</td><td>Rp ${fmtN(it.price)}</td><td>Rp ${fmtN(total)}</td></tr>`;
+            })
+            .join("");
+        }
+
+        const subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
+        const taxRate =
+          parseFloat(document.getElementById("taxRate").value) || 0;
+        const tax = (subtotal * taxRate) / 100;
+        const discount = parseN(document.getElementById("discountAmt").value);
+        const total = subtotal + tax - discount;
+
+        document.getElementById("prevSubtotal").textContent =
+          "Rp " + fmtN(subtotal);
+        document.getElementById("prevTaxPct").textContent = taxRate;
+        document.getElementById("prevTax").textContent = "Rp " + fmtN(tax);
+        document.getElementById("prevDiscount").textContent =
+          "Rp " + fmtN(discount);
+        document.getElementById("prevTotal").textContent =
+          "Rp " + fmtN(Math.max(0, total));
+        document.getElementById("prevNotes").textContent =
+          document.getElementById("invNotes").value || "";
+
+        saveData();
+      }
+
+      function saveData() {
+        localStorage.setItem(
+          "invoice_gen",
+          JSON.stringify({
+            invNum: document.getElementById("invNum").value,
+            invDate: document.getElementById("invDate").value,
+            invDue: document.getElementById("invDue").value,
+            fromName: document.getElementById("fromName").value,
+            fromAddr: document.getElementById("fromAddr").value,
+            fromContact: document.getElementById("fromContact").value,
+            toName: document.getElementById("toName").value,
+            toAddr: document.getElementById("toAddr").value,
+            toContact: document.getElementById("toContact").value,
+            taxRate: document.getElementById("taxRate").value,
+            discountAmt: document.getElementById("discountAmt").value,
+            notes: document.getElementById("invNotes").value,
+            items,
+          }),
+        );
+      }
+
+      function loadData() {
+        const s = localStorage.getItem("invoice_gen");
+        if (!s) return;
+        try {
+          const d = JSON.parse(s);
+          if (d.invNum) document.getElementById("invNum").value = d.invNum;
+          if (d.invDate) document.getElementById("invDate").value = d.invDate;
+          if (d.invDue) document.getElementById("invDue").value = d.invDue;
+          if (d.fromName)
+            document.getElementById("fromName").value = d.fromName;
+          if (d.fromAddr)
+            document.getElementById("fromAddr").value = d.fromAddr;
+          if (d.fromContact)
+            document.getElementById("fromContact").value = d.fromContact;
+          if (d.toName) document.getElementById("toName").value = d.toName;
+          if (d.toAddr) document.getElementById("toAddr").value = d.toAddr;
+          if (d.toContact)
+            document.getElementById("toContact").value = d.toContact;
+          if (d.taxRate) document.getElementById("taxRate").value = d.taxRate;
+          if (d.discountAmt)
+            document.getElementById("discountAmt").value = d.discountAmt;
+          if (d.notes) document.getElementById("invNotes").value = d.notes;
+          if (d.items) items = d.items;
+          renderItems();
+          updatePreview();
+        } catch (e) {}
+      }
+
+      function resetInvoice() {
+        if (!confirm("Reset semua data invoice?")) return;
+        localStorage.removeItem("invoice_gen");
+        items = [];
+        document
+          .querySelectorAll(".sidebar input,.sidebar textarea")
+          .forEach((e) => {
+            if (e.type === "date") {
+              const now = new Date();
+              e.value = now.toISOString().split("T")[0];
+            } else if (e.type === "number") e.value = "0";
+            else e.value = "";
+          });
+        document.getElementById("invNum").value = "INV-001";
+        document.getElementById("invNotes").value =
+          "Terima kasih atas kepercayaan Anda.";
+        renderItems();
+        updatePreview();
+      }
+
+      loadData();
+      updatePreview();
+    </script>
+  </body>
+</html>
